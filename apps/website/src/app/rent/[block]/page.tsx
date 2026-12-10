@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumb, FactList, Gallery, RelatedLinks, SourceNote } from "@/components/content";
+import { StructuredData } from "@/components/structured-data";
 import { publishedBlocks } from "@/content/catalog";
-import { noIndex } from "@/content/publication";
+import { publicMetadata } from "@/content/publication";
 
 type Props = { params: Promise<{ block: string }> };
 
@@ -21,7 +22,7 @@ async function resolveBlock(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { block } = await resolveBlock(params);
-  return { title: block.title, description: `Складской блок площадью ${block.areaM2} м².`, robots: noIndex };
+  return publicMetadata(`/rent/${block.slug}`, block.title, `Складской блок площадью ${block.areaM2} м².`);
 }
 
 const statusLabels = { available: "Доступен", reserved: "Зарезервирован", unavailable: "Недоступен" };
@@ -31,6 +32,7 @@ export default async function BlockPage({ params }: Props) {
 
   return (
     <article>
+      <StructuredData path={`/rent/${block.slug}`} breadcrumbs={[["/", "Главная"], ["/rent", "Каталог аренды"], [`/rent/${block.slug}`, block.title]]} />
       <header className="page-intro">
         <div className="shell">
           <Breadcrumb current={block.title} parent={{ href: "/rent", label: "Каталог аренды" }} />

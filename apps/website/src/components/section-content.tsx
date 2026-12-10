@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { catalog, publishedBlocks, publishedValue } from "@/content/catalog";
-import { accessChecklist, rentalQuestions, warehouseChecklist } from "@/content/guides";
+import { accessChecklist, leaseTerms, rentalQuestions, warehouseChecklist } from "@/content/guides";
 import type { Section } from "@/content/routes";
 import { rentalSettings, serviceSettings } from "@/quotes/settings";
 import { leadMode } from "@/leads/config";
-import { FactList, Gallery, RelatedLinks, SourceNote } from "./content";
+import { FactList, FactTable, Gallery, RelatedLinks, SourceNote } from "./content";
 import { RentForm, ServiceForm } from "./quote-forms";
 import { RentalCatalog } from "./rental-catalog";
+import { WhatsAppLink } from "./whatsapp-link";
 
 function Warehouse() {
   const warehouse = publishedValue(catalog.warehouse);
@@ -19,7 +20,7 @@ function Warehouse() {
         {warehouse ? (
           <>
             <p>{warehouse.description}</p>
-            <FactList items={warehouse.specifications} />
+            {warehouse.specifications.length > 0 && <FactTable title="Подтверждённые характеристики" items={warehouse.specifications} />}
             <SourceNote record={catalog.warehouse} />
           </>
         ) : <p>Характеристики комплекса пока не опубликованы.</p>}
@@ -67,6 +68,7 @@ function Location() {
             <address className="not-italic">{location.address}</address>
             <p>{location.directions}</p>
             <p>Координаты: {location.latitude}, {location.longitude}</p>
+            <a className="text-link" href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=16/${location.latitude}/${location.longitude}`}>Открыть точку на карте</a>
             <SourceNote record={catalog.location} />
           </>
         ) : <p>Адрес и схема подъезда пока не опубликованы.</p>}
@@ -92,7 +94,7 @@ function Contacts() {
             <address className="contact-list">
               {contacts.phone && <a className="text-link" href={`tel:${contacts.phone}`}>{contacts.phone}</a>}
               {contacts.email && <a className="text-link" href={`mailto:${contacts.email}`}>{contacts.email}</a>}
-              {contacts.whatsapp && <a className="text-link" href={`https://wa.me/${contacts.whatsapp}`}>WhatsApp</a>}
+              {contacts.whatsapp && /^\d{8,15}$/.test(contacts.whatsapp) && <WhatsAppLink number={contacts.whatsapp} />}
             </address>
             <SourceNote record={catalog.contacts} />
           </>
@@ -138,6 +140,10 @@ function Faq() {
             </details>
           ))}
         </div>
+      </section>
+      <section className="article-section">
+        <h2>Термины договора аренды</h2>
+        <FactTable title="Параметры, которые сравнивают перед подписанием" items={leaseTerms} />
       </section>
       <RelatedLinks links={[["/rent", "Каталог аренды"], ["/calculator", "Параметры расчёта"]]} />
     </>

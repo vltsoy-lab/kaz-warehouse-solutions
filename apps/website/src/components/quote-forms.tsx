@@ -1,28 +1,48 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cargoCategories, serviceOperations } from "@/content/quote-types";
 import { quoteRent, quoteServices } from "@/quotes/actions";
 import type { QuoteState } from "@/quotes/actions";
 import type { leadMode } from "@/leads/config";
 import { LeadForm } from "./lead-form";
+import { trackAnalytics } from "@/analytics/browser";
+import type { QuoteFlow } from "@/analytics/model";
 
 type BlockOption = { slug: string; title: string; areaM2: number; availableFrom: string };
 type Intake = ReturnType<typeof leadMode>;
 
-function QuoteForm({ action, children, submit, intake }: {
+function QuoteForm({ action, children, submit, intake, flow }: {
   action: (previous: QuoteState, form: FormData) => Promise<QuoteState>;
   children: ReactNode;
   submit: string;
   intake: Intake;
+  flow: QuoteFlow;
 }) {
   const [state, dispatch, pending] = useActionState(action, { status: "idle" });
   const [changed, setChanged] = useState(false);
   const showResult = !pending && !changed;
+  const started = useRef(false);
+  const lastMeasured = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!showResult || (state.status !== "request" && state.status !== "quote")) return;
+    if (state.status === "quote" && state.demo) return;
+    const key = JSON.stringify(state.request);
+    if (lastMeasured.current === key) return;
+    lastMeasured.current = key;
+    if (state.status === "quote") trackAnalytics("calculator_completed", flow);
+    if (state.status === "request" || flow === "services") trackAnalytics("generate_offer_request", flow);
+  }, [flow, showResult, state]);
+
+  function begin() {
+    if (!started.current) started.current = trackAnalytics("calculator_started", flow);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    begin();
     const data = new FormData(event.currentTarget);
     setChanged(false);
     startTransition(() => dispatch(data));
@@ -30,7 +50,7 @@ function QuoteForm({ action, children, submit, intake }: {
 
   return (
     <>
-    <form aria-label="Расчёт" className="quote-form" action={dispatch} onSubmit={handleSubmit} onChange={() => setChanged(true)}>
+    <form aria-label="Расчёт" className="quote-form" action={dispatch} onSubmit={handleSubmit} onChange={() => { begin(); setChanged(true); }}>
       <fieldset disabled={pending} className="quote-fields">
         <legend className="sr-only">Параметры расчёта</legend>
         {children}
@@ -76,7 +96,7 @@ function NumberField({ name, label, min, max }: { name: string; label: string; m
 
 export function RentForm({ blocks, intake }: { blocks: readonly BlockOption[]; intake: Intake }) {
   return (
-    <QuoteForm action={quoteRent} submit="Рассчитать аренду" intake={intake}>
+    <QuoteForm action={quoteRent} submit="Рассчитать аренду" intake={intake} flow="rent">
       <NumberField name="area" label="Площадь, м²" min={1} max={1_000_000} />
       <NumberField name="months" label="Срок аренды, мес." min={1} max={120} />
       <label className="quote-field">Дата заезда<input name="date" type="date" required /></label>
@@ -95,7 +115,7 @@ export function RentForm({ blocks, intake }: { blocks: readonly BlockOption[]; i
 
 export function ServiceForm({ intake }: { intake: Intake }) {
   return (
-    <QuoteForm action={quoteServices} submit="Подготовить расчёт" intake={intake}>
+    <QuoteForm action={quoteServices} submit="Подготовить расчёт" intake={intake} flow="services">
       <NumberField name="pallets" label="Паллеты на хранении" min={1} max={1_000_000} />
       <NumberField name="days" label="Срок хранения, дн." min={1} max={3_650} />
       <NumberField name="receiving" label="Приёмка, паллет" min={0} max={1_000_000} />

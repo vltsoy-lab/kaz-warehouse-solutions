@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { analyticsConfig } from "@/analytics/config";
+import { AnalyticsConsent } from "@/components/analytics-consent";
 import { catalog, publishedValue } from "@/content/catalog";
 import { noIndex } from "@/content/publication";
 import { siteLocale } from "@/content/routes";
@@ -13,6 +15,7 @@ export const metadata: Metadata = {
   title: { default: "Аренда складских площадей | Kaz Warehouse Solutions", template: "%s | Kaz Warehouse Solutions" },
   description: "Kaz Warehouse Solutions. Информация о складской аренде для бизнеса в Казахстане.",
   robots: noIndex,
+  referrer: "strict-origin",
 };
 
 const navigation = [
@@ -42,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </header>
         <main id="main" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
+          <AnalyticsConsent config={analyticsConfig()} />
           <div className="shell footer-inner">
             <Link className="wordmark" href="/">{brand}</Link>
             <nav aria-label="Дополнительные разделы">

@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { consentNotice, consentText, consentVersion } from "@/leads/contract";
 import type { LeadReceipt, LeadRequest } from "@/leads/contract";
+import { trackAnalytics } from "@/analytics/browser";
+import { confirmedLead } from "@/analytics/model";
 
 const errors: Record<string, string> = {
   INVALID_LEAD: "Проверьте имя, компанию, контакт и согласие.",
@@ -15,7 +17,7 @@ const errors: Record<string, string> = {
 };
 
 export function LeadForm({ request, mode }: { request: LeadRequest; mode: "development" | "preview" }) {
-  const [receipt, setReceipt] = useState<LeadReceipt | null>(null);
+  const [receipt, setReceipt] = useState<Omit<LeadReceipt, "crm"> & { crm: "mocked" | "queued" | "delivered" } | null>(null);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const previous = useRef<{ body: string; key: string } | null>(null);
@@ -54,7 +56,9 @@ export function LeadForm({ request, mode }: { request: LeadRequest; mode: "devel
       const result = await response.json();
       if (!response.ok) {
         setMessage(errors[result.error?.code] ?? "Сохранение недоступно. Повторите попытку.");
-      } else if (result.status === "saved" && result.crm === "mocked" && typeof result.requestId === "string") {
+      } else if (result.status === "saved" && ["mocked", "queued", "delivered"].includes(result.crm) &&
+        typeof result.requestId === "string") {
+        if (confirmedLead(result)) trackAnalytics("lead_submitted", request.kind);
         setReceipt(result);
       } else {
         setMessage("Сохранение не подтверждено. Повторите попытку.");
@@ -91,7 +95,12 @@ export function LeadForm({ request, mode }: { request: LeadRequest; mode: "devel
       )}
       <div role="status">
         {message && <p className="quote-error">{message}</p>}
-        {receipt && <div className="notice"><p>Тестовая заявка сохранена. Номер — <strong>{receipt.requestId}</strong>.</p><p>Передача отмечена в mock EspoCRM.</p></div>}
+        {receipt && (
+          <div className="notice">
+            <p>{receipt.crm === "mocked" ? "Тестовая заявка сохранена." : "Заявка сохранена."} Номер — <strong>{receipt.requestId}</strong>.</p>
+            {receipt.crm === "mocked" && <p>Передача отмечена в mock EspoCRM.</p>}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -22,6 +22,17 @@ export function FactList({ items }: { items: readonly Fact[] }) {
   );
 }
 
+export function FactTable({ title, items }: { title: string; items: readonly Fact[] }) {
+  return (
+    <table className="fact-table">
+      <caption>{title}</caption>
+      <tbody>
+        {items.map(([term, value]) => <tr key={term}><th scope="row">{term}</th><td>{value}</td></tr>)}
+      </tbody>
+    </table>
+  );
+}
+
 export function SourceNote({ record }: { record: ContentRecord<unknown> }) {
   return (
     <p className="source-note">

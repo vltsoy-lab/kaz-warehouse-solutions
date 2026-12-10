@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
-import { publicationOrigin } from "@/content/publication";
-import { indexablePaths } from "@/content/routes";
+import { indexablePaths, publicationOrigin } from "@/content/publication";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = publicationOrigin();
-  return origin ? indexablePaths.map((path) => ({ url: new URL(path, origin).href })) : [];
+  return origin ? indexablePaths().map((path) => ({ url: new URL(path, origin).href })) : [];
 }

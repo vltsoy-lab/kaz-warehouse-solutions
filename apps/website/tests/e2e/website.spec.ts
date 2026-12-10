@@ -34,6 +34,7 @@ test("черновые страницы закрыты от индексации
     expect(sitemap).not.toContain("<loc>");
     await page.goto("/");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     return;
   }
 
@@ -47,6 +48,16 @@ test("черновые страницы закрыты от индексации
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     expect(new URL(canonical ?? "").href).toBe(new URL(path, origin).href);
+    expect(await (await request.get(path)).text()).toContain('type="application/ld+json"');
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() ?? "{}");
+    if (path === "/") {
+      expect(schema["@graph"]).toEqual([expect.objectContaining({ "@type": "Organization", name: "Kaz Warehouse Solutions" })]);
+      expect(schema["@graph"][0]).not.toHaveProperty("address");
+    } else {
+      expect(schema["@graph"]).toContainEqual(expect.objectContaining({ "@type": "BreadcrumbList" }));
+      const faq = schema["@graph"].find((node: { "@type": string }) => node["@type"] === "FAQPage");
+      expect(faq.mainEntity.map((entry: { name: string }) => entry.name)).toEqual(await page.locator("summary").allTextContents());
+    }
   }
 });
 

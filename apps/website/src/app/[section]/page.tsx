@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/content";
 import { sectionContent } from "@/components/section-content";
+import { StructuredData } from "@/components/structured-data";
 import { catalog, publishedValue } from "@/content/catalog";
-import { noIndex, publicMetadata } from "@/content/publication";
-import { indexablePaths, isSection, sections } from "@/content/routes";
+import { publicMetadata } from "@/content/publication";
+import { isSection, sections } from "@/content/routes";
 
 type Props = { params: Promise<{ section: string }> };
 
@@ -25,9 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section } = await params;
   const content = resolveSection(section);
   const path = `/${section}`;
-  return indexablePaths.includes(path)
-    ? publicMetadata(path, content.title, content.description)
-    : { ...content, robots: noIndex };
+  return publicMetadata(path, content.title, content.description);
 }
 
 export default async function SectionPage({ params }: Props) {
@@ -37,6 +36,7 @@ export default async function SectionPage({ params }: Props) {
 
   return (
     <article>
+      <StructuredData path={`/${section}`} breadcrumbs={[["/", "Главная"], [`/${section}`, title]]} />
       <header className="page-intro">
         <div className="shell">
           <Breadcrumb current={title} />

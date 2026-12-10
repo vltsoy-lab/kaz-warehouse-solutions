@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { StructuredData } from "@/components/structured-data";
 import { catalog, publishedValue } from "@/content/catalog";
 import { publicMetadata } from "@/content/publication";
 
@@ -20,12 +21,14 @@ export default function Home() {
 
   return (
     <>
+      <StructuredData path="/" />
       <section className="hero" aria-labelledby="hero-title">
         {photo && <Image className="hero-photo" src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} preload />}
         <div className="shell hero-inner">
           <div className="hero-copy">
             <p className="eyebrow">Складская аренда в Казахстане</p>
             <h1 id="hero-title">Складские площади для бизнеса</h1>
+            <p className="hero-summary">Подготовьте параметры аренды для хранения товаров, дистрибуции или обработки заказов.</p>
             <Link className="button" href="/rent">Перейти к аренде <span aria-hidden="true">↗</span></Link>
           </div>
         </div>

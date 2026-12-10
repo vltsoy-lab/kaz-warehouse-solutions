@@ -46,6 +46,7 @@
   .hero-photo { @apply absolute inset-0 -z-10 size-full object-cover; }
   .hero-inner { @apply flex min-h-[25rem] items-center py-16 sm:min-h-[34rem] sm:py-24; }
   .hero-copy { max-width: 53rem; }
+  .hero-summary { @apply mt-5 max-w-prose text-base leading-relaxed text-white/90 sm:text-lg; }
   .eyebrow { @apply mb-5 text-sm font-semibold tracking-wide text-accent; }
   .hero h1, .detail h1 { font-size: clamp(2.45rem, 8vw, 6rem); line-height: .99; overflow-wrap: anywhere; }
   .button { @apply mt-8 inline-flex min-h-12 items-center gap-4 bg-accent px-5 py-3 font-semibold text-navy; }
@@ -102,6 +103,25 @@
   .quote-choice input { @apply size-4 accent-accent-deep; }
   .quote-submit { @apply min-h-12 w-fit cursor-pointer bg-accent-deep px-5 py-3 font-semibold text-white hover:bg-navy disabled:cursor-wait disabled:opacity-75; }
   .article-section .quote-error { @apply font-semibold text-red-800; }
+  .consent-banner { @apply border-b border-line bg-surface py-5; }
+  .consent-inner { @apply flex flex-wrap items-center justify-between gap-3; }
+  .consent-inner h2, .consent-dialog h2 { @apply mb-2 text-xl font-semibold; }
+  .consent-inner p, .consent-dialog p { @apply max-w-prose text-sm text-muted; }
+  .consent-actions { @apply flex flex-wrap gap-2; }
+  .consent-actions button {
+    @apply min-h-11 cursor-pointer border border-muted bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-surface;
+  }
+  .consent-dialog {
+    @apply fixed inset-0 m-auto w-[min(34rem,calc(100%-2rem))] max-w-full overflow-auto border border-line p-5 text-ink sm:p-7;
+    max-height: calc(100dvh - 2rem);
+  }
+  .consent-dialog::backdrop { @apply bg-navy/60; }
+  .consent-dialog .consent-actions { @apply mt-3; }
+  .settings-button { @apply cursor-pointer; }
+  .fact-table { @apply w-full border-collapse text-left; }
+  .fact-table caption { @apply pb-2 text-left text-sm font-semibold text-muted; }
+  .fact-table th, .fact-table td { @apply border-t border-line py-3 pr-3 align-top; }
+  .fact-table th { @apply w-1/3 font-semibold; }
 }
 
 @media (min-width: 40rem) {

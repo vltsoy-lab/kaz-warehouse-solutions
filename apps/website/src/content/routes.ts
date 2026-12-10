@@ -19,4 +19,3 @@ export function isSection(slug: string): slug is Section {
 }
 
 export const siteLocale = { language: "ru", openGraph: "ru_KZ" } as const;
-export const indexablePaths: readonly string[] = ["/", "/faq"];
