@@ -9,6 +9,7 @@ const mode = process.env.WEBSITE_TEST_DEV === "1" ? "dev" : "start";
 export default defineConfig({
   testDir: "./tests/e2e",
   workers: process.env.CI ? 2 : undefined,
+  ...(mode === "dev" ? { timeout: 45_000, expect: { timeout: 15_000 } } : {}),
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
