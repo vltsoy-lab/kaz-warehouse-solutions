@@ -14,17 +14,17 @@ test("расчёт аренды использует тестовый блок �
   await page.getByRole("button", { name: "Рассчитать аренду" }).click();
 
   if (dev) {
-    await expect(page.getByRole("status")).toContainText("Тестовый расчёт (dev)");
-    await expect(page.getByRole("status")).toContainText(/792\s000/);
-    await expect(page.getByRole("status")).toContainText("dev-rent-v1");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("Тестовый расчёт (dev)");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText(/792\s000/);
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("dev-rent-v1");
     await page.getByLabel("Площадь, м²").fill("10");
     await page.getByRole("button", { name: "Рассчитать аренду" }).click();
-    await expect(page.getByRole("status")).toContainText("от 50 до 2000 м²");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("от 50 до 2000 м²");
     await expect(page.getByLabel("Площадь, м²")).toHaveValue("10");
   } else {
-    await expect(page.getByRole("status")).toContainText("Цена по запросу");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("Цена по запросу");
     await expect(page.getByLabel("Текст запроса")).toHaveValue(/Площадь: 100 м²/);
-    await expect(page.getByRole("status")).not.toContainText("₸");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).not.toContainText("₸");
   }
 });
 
@@ -39,11 +39,11 @@ test("форма услуг готовит текст запроса или по
   await page.getByRole("button", { name: "Подготовить расчёт" }).click();
 
   if (dev) {
-    await expect(page.getByRole("status")).toContainText("Тестовый расчёт (dev)");
-    await expect(page.getByRole("status")).toContainText(/9\s900/);
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("Тестовый расчёт (dev)");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText(/9\s900/);
   } else {
-    await expect(page.getByRole("status")).toContainText("Запрос не отправлен");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).toContainText("Запрос не отправлен");
     await expect(page.getByLabel("Текст запроса")).toHaveValue(/Хранение: 10 паллет, 7 дн./);
-    await expect(page.getByRole("status")).not.toContainText("₸");
+    await expect(page.getByRole("form", { name: "Расчёт" }).getByRole("status")).not.toContainText("₸");
   }
 });

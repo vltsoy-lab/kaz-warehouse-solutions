@@ -1,36 +1,44 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { cargoCategories, serviceOperations } from "@/content/quote-types";
 import { quoteRent, quoteServices } from "@/quotes/actions";
 import type { QuoteState } from "@/quotes/actions";
+import type { leadMode } from "@/leads/config";
+import { LeadForm } from "./lead-form";
 
 type BlockOption = { slug: string; title: string; areaM2: number; availableFrom: string };
+type Intake = ReturnType<typeof leadMode>;
 
-function QuoteForm({ action, children, submit }: {
+function QuoteForm({ action, children, submit, intake }: {
   action: (previous: QuoteState, form: FormData) => Promise<QuoteState>;
   children: ReactNode;
   submit: string;
+  intake: Intake;
 }) {
   const [state, dispatch, pending] = useActionState(action, { status: "idle" });
+  const [changed, setChanged] = useState(false);
+  const showResult = !pending && !changed;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    setChanged(false);
     startTransition(() => dispatch(data));
   }
 
   return (
-    <form className="quote-form" action={dispatch} onSubmit={handleSubmit}>
+    <>
+    <form aria-label="Расчёт" className="quote-form" action={dispatch} onSubmit={handleSubmit} onChange={() => setChanged(true)}>
       <fieldset disabled={pending} className="quote-fields">
         <legend className="sr-only">Параметры расчёта</legend>
         {children}
       </fieldset>
       <button type="submit" className="quote-submit" disabled={pending}>{pending ? "Проверяем параметры…" : submit}</button>
       <div role="status" aria-live="polite" aria-atomic="true">
-        {!pending && state.status === "error" && <p className="quote-error">{state.message}</p>}
-        {!pending && state.status === "quote" && (
+        {showResult && state.status === "error" && <p className="quote-error">{state.message}</p>}
+        {showResult && state.status === "quote" && (
           <div className="notice">
             <p><strong>{state.demo ? "Тестовый расчёт (dev)" : "Предварительный расчёт"}</strong></p>
             {state.rate && <p>Базовая ставка — {state.rate}/м² в месяц</p>}
@@ -39,10 +47,10 @@ function QuoteForm({ action, children, submit }: {
             <p>Версия тарифа — {state.version}. Предварительный расчёт, не оферта.</p>
           </div>
         )}
-        {!pending && state.status === "request" && (
+        {showResult && state.status === "request" && (
           <div className="notice">
             <p><strong>Цена по запросу</strong></p>
-            <p>Параметры собраны. Запрос не отправлен. Скопируйте текст для обращения через официальный канал связи.</p>
+            <p>Параметры собраны. Запрос не отправлен. {intake === "disabled" ? "Скопируйте текст для обращения через официальный канал связи." : "Для отправки тестовой заявки заполните контакты ниже."}</p>
             <label className="quote-field">Текст запроса
               <textarea readOnly value={state.brief} rows={7} />
             </label>
@@ -50,6 +58,10 @@ function QuoteForm({ action, children, submit }: {
         )}
       </div>
     </form>
+    {showResult && intake !== "disabled" && (state.status === "request" || state.status === "quote") && (
+      <LeadForm key={JSON.stringify(state.request)} request={state.request} mode={intake} />
+    )}
+    </>
   );
 }
 
@@ -62,9 +74,9 @@ function NumberField({ name, label, min, max }: { name: string; label: string; m
   );
 }
 
-export function RentForm({ blocks }: { blocks: readonly BlockOption[] }) {
+export function RentForm({ blocks, intake }: { blocks: readonly BlockOption[]; intake: Intake }) {
   return (
-    <QuoteForm action={quoteRent} submit="Рассчитать аренду">
+    <QuoteForm action={quoteRent} submit="Рассчитать аренду" intake={intake}>
       <NumberField name="area" label="Площадь, м²" min={1} max={1_000_000} />
       <NumberField name="months" label="Срок аренды, мес." min={1} max={120} />
       <label className="quote-field">Дата заезда<input name="date" type="date" required /></label>
@@ -81,9 +93,9 @@ export function RentForm({ blocks }: { blocks: readonly BlockOption[] }) {
   );
 }
 
-export function ServiceForm() {
+export function ServiceForm({ intake }: { intake: Intake }) {
   return (
-    <QuoteForm action={quoteServices} submit="Подготовить расчёт">
+    <QuoteForm action={quoteServices} submit="Подготовить расчёт" intake={intake}>
       <NumberField name="pallets" label="Паллеты на хранении" min={1} max={1_000_000} />
       <NumberField name="days" label="Срок хранения, дн." min={1} max={3_650} />
       <NumberField name="receiving" label="Приёмка, паллет" min={0} max={1_000_000} />

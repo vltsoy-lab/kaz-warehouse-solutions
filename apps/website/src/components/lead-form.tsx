@@ -1,0 +1,98 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { consentNotice, consentText, consentVersion } from "@/leads/contract";
+import type { LeadReceipt, LeadRequest } from "@/leads/contract";
+
+const errors: Record<string, string> = {
+  INVALID_LEAD: "Проверьте имя, компанию, контакт и согласие.",
+  INVALID_PARAMETERS: "Параметры расчёта изменились. Обновите расчёт и повторите отправку.",
+  TEST_CONTACT_REQUIRED: "В Preview используйте тестовый email, например lead@example.com.",
+  RATE_LIMITED: "Слишком много попыток. Повторите отправку позже.",
+  INTAKE_UNAVAILABLE: "Сохранение пока недоступно. Повторите отправку позже.",
+  IDEMPOTENCY_CONFLICT: "Запрос изменился. Обновите расчёт и повторите отправку.",
+};
+
+export function LeadForm({ request, mode }: { request: LeadRequest; mode: "development" | "preview" }) {
+  const [receipt, setReceipt] = useState<LeadReceipt | null>(null);
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const previous = useRef<{ body: string; key: string } | null>(null);
+  const sending = useRef(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending.current || receipt) return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim().toLowerCase();
+    const phone = String(form.get("phone") ?? "").trim();
+    if (!email && !phone) {
+      setMessage("Укажите email или телефон.");
+      return;
+    }
+    setMessage("");
+    setPending(true);
+    sending.current = true;
+    try {
+      const body = JSON.stringify({
+        ...request,
+        name: String(form.get("name") ?? "").trim(),
+        company: String(form.get("company") ?? "").trim(),
+        email: email || undefined,
+        phone: phone || undefined,
+        website: form.get("website"),
+        consent: { accepted: form.get("consent") === "on", version: consentVersion },
+      });
+      const key = previous.current?.body === body ? previous.current.key : crypto.randomUUID();
+      previous.current = { body, key };
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+        body,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setMessage(errors[result.error?.code] ?? "Сохранение недоступно. Повторите попытку.");
+      } else if (result.status === "saved" && result.crm === "mocked" && typeof result.requestId === "string") {
+        setReceipt(result);
+      } else {
+        setMessage("Сохранение не подтверждено. Повторите попытку.");
+      }
+    } catch {
+      setMessage("Сохранение не подтверждено. Повторная отправка проверит статус той же заявки.");
+    } finally {
+      sending.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="article-section" aria-labelledby="lead-title">
+      <h2 id="lead-title">Тестовая заявка</h2>
+      <p>{consentNotice}</p>
+      {!receipt && (
+        <form className="quote-form" method="post" action="/api/leads" onSubmit={submit}>
+          <fieldset disabled={pending} className="quote-fields">
+            <legend className="sr-only">Контакты тестовой заявки</legend>
+            <label className="quote-field">Имя<input name="name" minLength={2} maxLength={100} required autoComplete="off" /></label>
+            <label className="quote-field">Компания<input name="company" minLength={2} maxLength={160} required autoComplete="off" /></label>
+            <label className="quote-field">Email<input name="email" type="email" required={mode === "preview"} maxLength={254} autoComplete="off" placeholder="lead@example.com" /></label>
+            {mode === "development" && (
+              <label className="quote-field">Телефон в международном формате<input name="phone" type="tel" pattern="\\+[1-9][0-9]{7,14}" autoComplete="off" /></label>
+            )}
+            <div hidden><label>Сайт<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+            <label className="quote-choice sm:col-span-2">
+              <input name="consent" type="checkbox" required /> {consentText}
+            </label>
+          </fieldset>
+          <button className="quote-submit" disabled={pending}>{pending ? "Сохраняем…" : "Сохранить тестовую заявку"}</button>
+        </form>
+      )}
+      <div role="status">
+        {message && <p className="quote-error">{message}</p>}
+        {receipt && <div className="notice"><p>Тестовая заявка сохранена. Номер — <strong>{receipt.requestId}</strong>.</p><p>Передача отмечена в mock EspoCRM.</p></div>}
+      </div>
+    </section>
+  );
+}

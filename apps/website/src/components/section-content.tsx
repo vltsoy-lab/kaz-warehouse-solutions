@@ -3,6 +3,7 @@ import { catalog, publishedBlocks, publishedValue } from "@/content/catalog";
 import { accessChecklist, rentalQuestions, warehouseChecklist } from "@/content/guides";
 import type { Section } from "@/content/routes";
 import { rentalSettings, serviceSettings } from "@/quotes/settings";
+import { leadMode } from "@/leads/config";
 import { FactList, Gallery, RelatedLinks, SourceNote } from "./content";
 import { RentForm, ServiceForm } from "./quote-forms";
 import { RentalCatalog } from "./rental-catalog";
@@ -154,7 +155,7 @@ async function Calculator() {
         {!blocks.some(({ slug }) => tariffs.some(({ blockSlug }) => blockSlug === slug)) && (
           <div className="notice"><p><strong>Цена по запросу.</strong> Утверждённые ставки пока не опубликованы.</p></div>
         )}
-        <RentForm blocks={blocks.map(({ slug, title, areaM2, availableFrom }) => ({ slug, title, areaM2, availableFrom }))} />
+        <RentForm intake={leadMode()} blocks={blocks.map(({ slug, title, areaM2, availableFrom }) => ({ slug, title, areaM2, availableFrom }))} />
       </section>
       <RelatedLinks links={[["/rent", "Каталог аренды"], ["/contacts", "Контакты"], ["/faq", "Как сравнить ставки"]]} />
     </>
@@ -170,7 +171,7 @@ async function ServiceRequest() {
         <h2>Параметры запроса</h2>
         {demo && <div className="notice"><p>Для генерального груза используется демонстрационный тариф (dev).</p></div>}
         {!tariff && <div className="notice"><p><strong>Цена по запросу.</strong> Форма подготовит текст с вашими параметрами.</p></div>}
-        <ServiceForm />
+        <ServiceForm intake={leadMode()} />
       </section>
       <RelatedLinks links={[["/contacts", "Контакты"], ["/calculator", "Калькулятор аренды"]]} />
     </>

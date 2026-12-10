@@ -1,4 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const baseURL = "http://127.0.0.1:3130";
 const mode = process.env.WEBSITE_TEST_DEV === "1" ? "dev" : "start";
@@ -12,6 +15,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `node node_modules/next/dist/bin/next ${mode} --hostname 127.0.0.1 --port 3130`,
+    env: mode === "dev" ? { LEADS_DEV_DB_PATH: join(tmpdir(), `kaz-leads-e2e-${randomUUID()}`), LEADS_DATABASE_URL: "" } : {},
     url: baseURL,
     timeout: 30_000,
   },

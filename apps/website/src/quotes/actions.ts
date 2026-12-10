@@ -2,14 +2,15 @@
 
 import { cargoCategories, serviceOperations } from "@/content/quote-types";
 import type { CargoCategory, ServiceOperation } from "@/content/quote-types";
+import type { LeadRequest } from "@/leads/contract";
 import { calculateRent, calculateServices, formatKzt, isCalendarDate, readInteger } from "./calculate";
 import { rentalSettings, serviceSettings } from "./settings";
 
 export type QuoteState =
   | { status: "idle" }
   | { status: "error"; message: string }
-  | { status: "request"; brief: string }
-  | { status: "quote"; total: string; monthly?: string; rate?: string; version: string; demo: boolean };
+  | { status: "request"; brief: string; request: LeadRequest }
+  | { status: "quote"; total: string; totalTiyn: string; monthly?: string; rate?: string; version: string; demo: boolean; request: LeadRequest };
 
 const todayInKazakhstan = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Almaty" });
 
@@ -36,19 +37,23 @@ export async function quoteRent(_previous: QuoteState, form: FormData): Promise<
   }
 
   const quote = tariff && calculateRent(tariff, area, months, racks);
+  const request: LeadRequest = { kind: "rent", source: "/calculator", parameters: { area, months, date, block: slug, racks } };
   if (quote && tariff) {
     return {
       status: "quote",
       rate: formatKzt(BigInt(tariff.rate)),
       monthly: formatKzt(quote.monthly),
       total: formatKzt(quote.total),
+      totalTiyn: quote.total.toString(),
       version: tariff.version,
       demo: slug === demoSlug,
+      request,
     };
   }
 
   return {
     status: "request",
+    request,
     brief: `Аренда склада\nПлощадь: ${area} м²\nСрок: ${months} мес.\nДата заезда: ${date}\nБлок: ${block?.title ?? "подбор"}\nСтеллажи: ${racks ? "нужны" : "не нужны"}`,
   };
 }
@@ -67,11 +72,16 @@ export async function quoteServices(_previous: QuoteState, form: FormData): Prom
   }
 
   const { tariff, demo } = await serviceSettings();
-  const total = tariff && calculateServices(tariff, { pallets, days, receiving, shipping, category, operations });
-  if (total !== null && tariff) return { status: "quote", total: formatKzt(total), version: tariff.version, demo };
+  const parameters = { pallets, days, receiving, shipping, category, operations };
+  const request: LeadRequest = { kind: "services", source: "/service-request", parameters };
+  const total = tariff && calculateServices(tariff, parameters);
+  if (total !== null && tariff) {
+    return { status: "quote", total: formatKzt(total), totalTiyn: total.toString(), version: tariff.version, demo, request };
+  }
 
   return {
     status: "request",
+    request,
     brief: `Запрос расчёта складских услуг\nКатегория: ${cargoCategories[category]}\nХранение: ${pallets} паллет, ${days} дн.\nПриёмка: ${receiving} паллет\nОтгрузка: ${shipping} паллет\nОперации: ${operations.map((operation) => serviceOperations[operation]).join(", ") || "без дополнительных операций"}`,
   };
 }

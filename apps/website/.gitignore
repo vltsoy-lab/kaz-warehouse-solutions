@@ -1,4 +1,5 @@
 /node_modules/
+/.leads-dev/
 /.next/
 /playwright-report/
 /test-results/
