@@ -1,5 +1,5 @@
 export const demoStages = [
-  { id: "new", title: "Входящие", tone: "blue" },
+  { id: "new", title: "Входящие лиды", tone: "blue" },
   { id: "qualified", title: "Квалификация", tone: "violet" },
   { id: "offer", title: "Предложение", tone: "amber" },
   { id: "won", title: "Выиграно", tone: "green" },

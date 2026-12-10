@@ -39,6 +39,9 @@ test("тестовая заявка сохраняется из формы по�
   const forged = await page.request.get(`${href}x`);
   expect(forged.status()).toBe(404);
   expect(forged.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+  await page.getByRole("link", { name: "Главная страница CRM" }).click();
+  await expect(page.getByRole("heading", { name: "Воронка продаж" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Входящие лиды/ })).toBeVisible();
 });
 
 test("API валидирует согласие и дедуплицирует параллельную запись", async ({ request }, info) => {

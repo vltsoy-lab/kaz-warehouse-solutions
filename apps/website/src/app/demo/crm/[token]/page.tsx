@@ -80,7 +80,7 @@ export default async function DemoCrmPage({ params }: { params: Promise<{ token:
           </section>
         </aside>
         <nav className="related-links" aria-label="Продолжить демонстрацию">
-          <Link className="quote-submit" href="/demo/crm">Воронка продаж →</Link>
+          <Link className="quote-submit" href="/demo/crm">Главная страница CRM →</Link>
           <Link className="text-link" href="/demo">Вернуться к сценарию</Link>
         </nav>
       </div>
