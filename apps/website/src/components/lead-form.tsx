@@ -109,6 +109,9 @@ export function LeadForm({ request, intake }: { request: LeadRequest; intake: In
           </div>
         )}
       </div>
+      {demo && receipt?.demoCard && (
+        <Link className="quote-submit" href={receipt.demoCard} prefetch={false}>Открыть карточку в CRM →</Link>
+      )}
     </section>
   );
 }

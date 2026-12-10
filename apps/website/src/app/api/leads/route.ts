@@ -5,6 +5,7 @@ import { consentVersion, leadSchema } from "@/leads/contract";
 import type { Lead } from "@/leads/contract";
 import { existingLead, leadReceipt, saveLead, takeRateLimit } from "@/leads/store";
 import { drainDelivery } from "@/leads/worker";
+import { demoCardPath } from "@/leads/demo-card";
 import { quoteRent, quoteServices } from "@/quotes/actions";
 
 export const runtime = "nodejs";
@@ -96,11 +97,17 @@ export async function POST(request: Request) {
   const secret = process.env.LEADS_RATE_SECRET || "local-development-only";
   const digest = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
   const hash = digest(`payload:${JSON.stringify(lead)}`);
+  function receipt(row: Parameters<typeof leadReceipt>[0], duplicate: boolean) {
+    const result = leadReceipt(row, duplicate);
+    return mode !== "production" && row.mode === "mock"
+      ? { ...result, demoCard: demoCardPath(row.request_id, secret) }
+      : result;
+  }
 
   try {
     const existing = await existingLead(key);
     if (existing) return existing.payload_hash === hash
-      ? json(leadReceipt(existing, true), 200)
+      ? json(receipt(existing, true), 200)
       : error("IDEMPOTENCY_CONFLICT", 409);
 
     const version = mode === "production" ? productionConsent()?.version : consentVersion;
@@ -127,7 +134,7 @@ export async function POST(request: Request) {
         console.error("lead_mock_delivery_deferred");
       }
     }
-    return json(leadReceipt(saved.row, saved.duplicate), saved.duplicate ? 200 : 201);
+    return json(receipt(saved.row, saved.duplicate), saved.duplicate ? 200 : 201);
   } catch {
     console.error("lead_intake_unavailable");
     return error("INTAKE_UNAVAILABLE", 503);

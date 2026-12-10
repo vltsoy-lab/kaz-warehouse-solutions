@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Pool } from "pg";
-import type { LeadReceipt } from "./contract";
+import type { Lead, LeadReceipt } from "./contract";
 import type { DeliveryPayload, DeliveryResult } from "@integration/espocrm";
 import { maxAttempts, retryDelay } from "./delivery-policy.ts";
 
@@ -105,6 +105,21 @@ export async function takeRateLimit(caller: string) {
 export type DeliveryMode = "mock" | "espo";
 type DeliveryState = "pending" | "processing" | "delivered" | "dead";
 type SavedLead = { request_id: string; received_at: Date; payload_hash: string; mode: DeliveryMode; state: DeliveryState };
+
+export async function demoLead(id: string) {
+  const db = await database();
+  const [row] = await db.rows<{
+    request_id: string; received_at: Date; payload: Lead & { estimate?: { version: string; totalTiyn: string; currency: "KZT" } | null }; state: DeliveryState;
+    crm_id: string | null; delivered_at: Date | null;
+  }>(
+    `SELECT l.request_id, l.received_at, l.payload, COALESCE(d.state, 'delivered') AS state,
+       COALESCE(d.crm_id, l.mock_crm_id) AS crm_id, d.delivered_at
+     FROM intake_leads l LEFT JOIN intake_delivery d ON d.request_id = l.request_id
+     WHERE l.request_id = $1 AND (d.mode = 'mock' OR (d.mode IS NULL AND l.mock_crm_id IS NOT NULL))`,
+    [id],
+  );
+  return row;
+}
 
 export function leadReceipt(row: SavedLead, duplicate: boolean): LeadReceipt {
   const crm = row.state === "dead" ? "delivery_failed" :

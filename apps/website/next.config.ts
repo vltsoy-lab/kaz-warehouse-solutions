@@ -47,6 +47,12 @@ export default function nextConfig(phase: string): NextConfig {
             { key: "Content-Security-Policy", value: policy },
           ] : []),
         ],
+      }, {
+        source: "/demo/crm/:token",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
       }];
     },
   };

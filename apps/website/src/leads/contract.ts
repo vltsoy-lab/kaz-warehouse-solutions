@@ -3,7 +3,7 @@ import { isCalendarDate } from "../quotes/calculate.ts";
 
 export const consentVersion = "2026-12-10.stage4.mock.1";
 export const consentText = "Я согласен(на) на сохранение тестовой заявки и её параметров для проверки работы формы.";
-export const consentNotice = "Тестовый режим. Используйте вымышленные имя и компанию и адрес с доменом example.com. Заявку увидят только участники тестирования. В реальную CRM она не отправляется.";
+export const consentNotice = "Тестовый режим. Используйте вымышленные имя и компанию и адрес с доменом example.com. После сохранения откроется доступ к демонстрационной карточке по индивидуальной ссылке.";
 
 export type IntakeForm = {
   mode: "development" | "preview" | "production";
@@ -53,5 +53,6 @@ export type LeadReceipt = {
   receivedAt: string;
   status: "saved";
   crm: "mocked" | "mock_queued" | "queued" | "delivered" | "delivery_failed";
+  demoCard?: string;
   duplicate: boolean;
 };

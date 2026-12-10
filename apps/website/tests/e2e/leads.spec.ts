@@ -28,6 +28,17 @@ test("тестовая заявка сохраняется из формы по�
   await submit.click();
   expect((await response).status()).toBe(201);
   await expect(page.getByText("Передача отмечена в mock EspoCRM.")).toBeVisible();
+  const card = page.getByRole("link", { name: "Открыть карточку в CRM" });
+  const href = await card.getAttribute("href");
+  expect(href).toMatch(/^\/demo\/crm\//);
+  await card.click();
+  await expect(page.getByRole("heading", { name: "Запрос складских услуг" })).toBeVisible();
+  await expect(page.getByText("Передано в mock EspoCRM", { exact: true })).toBeVisible();
+  await expect(page.getByText("browser@example.com", { exact: true })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: /^5$/ })).toBeVisible();
+  const forged = await page.request.get(`${href}x`);
+  expect(forged.status()).toBe(404);
+  expect(forged.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
 test("API валидирует согласие и дедуплицирует параллельную запись", async ({ request }, info) => {
@@ -66,7 +77,7 @@ test("API валидирует согласие и дедуплицирует п
   expect((await completed.json()).crm).toBe("mocked");
   for (const entry of entries) expect(entry.headers()["cache-control"]).toBe("no-store");
   for (const receipt of receipts) {
-    expect(Object.keys(receipt).sort()).toEqual(["crm", "duplicate", "receivedAt", "requestId", "status"]);
+    expect(Object.keys(receipt).sort()).toEqual(["crm", "demoCard", "duplicate", "receivedAt", "requestId", "status"]);
   }
   const conflict = await request.post("/api/leads", { headers, data: { ...lead, company: "Другая компания" } });
   expect(conflict.status()).toBe(409);
