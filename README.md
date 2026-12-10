@@ -4,7 +4,7 @@ Monorepo for the public B2B warehouse website, secure lead intake, EspoCRM custo
 
 ## Modules
 
-- `apps/website/` — public Next.js site (to be implemented).
+- `apps/website/` — public Next.js site with Russian informational pages and an approval-gated content catalog.
 - `services/integration-api/` — server-side CRM adapter and lead delivery.
 - `crm/extensions/` and `crm/configuration/` — custom EspoCRM extensions and metadata; EspoCRM itself is installed separately.
 - `infrastructure/docker/`, `infrastructure/deployment/` — deployment and operations.
@@ -14,7 +14,7 @@ Monorepo for the public B2B warehouse website, secure lead intake, EspoCRM custo
 
 ## Current status
 
-Architecture and implementation specifications only. No production website, CRM instance, domain or integrations are deployed yet. Do not represent mock data as verified property facts.
+The website can be run locally from `apps/website/`. No production website, CRM instance, domain or integrations are deployed yet. Do not represent mock data as verified property facts.
 
 ## Build sequence
 
