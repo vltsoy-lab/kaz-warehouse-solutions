@@ -41,6 +41,12 @@ test("API валидирует согласие и дедуплицирует п
   }
   const crossOrigin = await request.post("/api/leads", { headers: { ...headers, Origin: "https://example.org" }, data: lead });
   expect(crossOrigin.status()).toBe(403);
+  const unsupported = await request.post("/api/leads", { headers, form: { email: lead.email } });
+  expect(unsupported.status()).toBe(415);
+  const badKey = await request.post("/api/leads", { data: lead });
+  expect(badKey.status()).toBe(400);
+  const badJson = await request.post("/api/leads", { headers: { ...headers, "Content-Type": "application/json" }, data: Buffer.from("{") });
+  expect(badJson.status()).toBe(400);
 
   for (const [data, status] of [
     [{ ...lead, consent: { accepted: false, version: consentVersion } }, 422],
@@ -56,6 +62,10 @@ test("API валидирует согласие и дедуплицирует п
   expect(receipts[0].requestId).toBe(receipts[1].requestId);
   expect(receipts[0].receivedAt).toBe(receipts[1].receivedAt);
   expect(receipts[0].crm).toBe("mocked");
+  for (const entry of entries) expect(entry.headers()["cache-control"]).toBe("no-store");
+  for (const receipt of receipts) {
+    expect(Object.keys(receipt).sort()).toEqual(["crm", "duplicate", "receivedAt", "requestId", "status"]);
+  }
   const conflict = await request.post("/api/leads", { headers, data: { ...lead, company: "Другая компания" } });
   expect(conflict.status()).toBe(409);
 });

@@ -14,7 +14,9 @@ Monorepo for the public B2B warehouse website, secure lead intake, EspoCRM custo
 
 ## Current status
 
-The website can be run locally from `apps/website/`. No production website, CRM instance, domain or integrations are deployed yet. Do not represent mock data as verified property facts.
+The website runs locally from `apps/website/` and on a protected Vercel Preview. Preview accepts synthetic leads in a dedicated database and records mock CRM receipts. The public domain and real CRM delivery are pending.
+
+[Website setup](apps/website/README.md) · [Acceptance report](docs/testing/ACCEPTANCE.md) · [Deployment runbook](infrastructure/deployment/README.md)
 
 ## Build sequence
 

@@ -1,5 +1,5 @@
-import { publicationOrigin } from "@/content/publication";
-import { publishedBlocks } from "@/content/catalog";
+import { publicationOrigin } from "../content/publication";
+import { publishedBlocks } from "../content/catalog";
 import { attributionAllowlist } from "./model";
 import type { AnalyticsConfig } from "./model";
 

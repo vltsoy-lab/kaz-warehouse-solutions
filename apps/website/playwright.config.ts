@@ -8,7 +8,8 @@ const mode = process.env.WEBSITE_TEST_DEV === "1" ? "dev" : "start";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  use: { baseURL },
+  workers: process.env.CI ? 2 : undefined,
+  use: { baseURL, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"], defaultBrowserType: "chromium" } },

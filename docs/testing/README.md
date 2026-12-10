@@ -1,3 +1,6 @@
-# Testing
+# Тестирование
 
-Unit tests, E2E tests, accessibility, SEO metadata, calculator arithmetic, API validation, privacy and security acceptance tests.
+- [Команды и окружения проверки](../../apps/website/README.md#проверки)
+- [GitHub Actions](../../.github/workflows/website.yml)
+- [Отчёт о приёмке](ACCEPTANCE.md)
+- [Аудит SEO и GEO по маршрутам](../../marketing/seo/README.md)
