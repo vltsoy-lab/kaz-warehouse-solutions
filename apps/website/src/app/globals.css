@@ -88,6 +88,27 @@
   .crm-status { @apply mt-4 w-fit border border-accent-deep bg-white px-3 py-2 text-sm font-semibold text-accent-deep; }
   .crm-layout { @apply grid gap-10 py-10 md:grid-cols-[1.2fr_1fr] md:py-16; }
   .crm-sidebar { @apply grid content-start gap-8 border border-line bg-surface p-4 sm:p-6; overflow-wrap: anywhere; }
+  .crm-summary { @apply mt-7 grid gap-3 sm:grid-cols-3; }
+  .crm-summary > div { @apply border-t border-accent-deep bg-white/75 p-4; }
+  .crm-summary dt { @apply text-sm font-medium text-muted; }
+  .crm-summary dd { @apply mt-1 text-2xl font-bold tabular-nums sm:text-3xl; }
+  .crm-board { @apply grid items-start gap-5 py-10 sm:grid-cols-2 lg:grid-cols-4; }
+  .crm-column { @apply min-w-0 border-t-4 bg-surface p-3; border-color: var(--crm-tone, #23628e); }
+  .crm-column[data-tone="violet"] { --crm-tone: #6959a2; }
+  .crm-column[data-tone="amber"] { --crm-tone: #9e660b; }
+  .crm-column[data-tone="green"] { --crm-tone: #267153; }
+  .crm-column h2 { @apply mb-3 flex items-center justify-between gap-1 text-base font-bold tracking-normal; }
+  .crm-column h2 span { @apply min-w-6 bg-white px-1.5 py-0.5 text-center text-sm; }
+  .crm-deals { @apply grid gap-3; }
+  .crm-deal { @apply grid gap-2 border border-line bg-white p-3; }
+  .crm-deal:hover { border-color: var(--crm-tone, #23628e); }
+  .crm-deal:hover strong { @apply underline underline-offset-4; }
+  .crm-deal span { @apply text-sm text-muted; }
+  .crm-deal .crm-deal-amount { @apply font-semibold text-accent-deep; }
+  .crm-deal-next { @apply border-t border-line pt-2; }
+  .demo-timeline { @apply grid gap-4; }
+  .demo-timeline li { @apply grid gap-2 border-t border-line py-3; }
+  .demo-timeline h3 { @apply text-base font-semibold; }
   .hero-summary { @apply mt-5 max-w-prose text-base leading-relaxed text-white/90 sm:text-lg; }
   .eyebrow { @apply mb-5 text-sm font-semibold tracking-wide text-accent; }
   .hero h1, .detail h1 { font-size: clamp(2.45rem, 8vw, 6rem); line-height: .99; overflow-wrap: anywhere; }

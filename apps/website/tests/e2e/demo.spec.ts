@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 const dev = process.env.WEBSITE_TEST_DEV === "1";
 
@@ -21,4 +22,26 @@ test("сценарий ДЕМО и закрытый endpoint доставки", 
     expect(allowed.status()).toBe(200);
     expect(await allowed.json()).toMatchObject({ dead: 0, overdue: 0 });
   }
+});
+
+test("воронка показывает вымышленные сделки и открывает заполненный пример", async ({ page }, info) => {
+  const overview = await page.goto("/demo/crm");
+  expect(overview?.status()).toBe(dev ? 200 : 404);
+  if (!dev) return;
+
+  if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 720 });
+  await expect(page.getByRole("heading", { name: "Воронка продаж" })).toBeVisible();
+  for (const stage of ["Входящие", "Квалификация", "Предложение", "Выиграно"]) {
+    await expect(page.getByRole("heading", { name: new RegExp(stage) })).toBeVisible();
+  }
+  await expect(page.getByText(/75\s600\s000/)).toBeVisible();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+
+  await page.getByRole("link", { name: /Переезд распределительного склада/ }).click();
+  await expect(page.getByRole("heading", { name: "Переезд распределительного склада" })).toBeVisible();
+  await expect(page.getByText("Следующий шаг")).toBeVisible();
+  await expect(page.getByText(/36\s000\s000/)).toBeVisible();
 });
