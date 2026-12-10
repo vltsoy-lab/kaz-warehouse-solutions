@@ -90,6 +90,18 @@
   .catalog-filters input { @apply min-h-11 w-28 border border-line bg-white px-2 text-base; }
   .catalog-filters button { @apply cursor-pointer; }
   .block-list li { @apply grid gap-1 border-t border-line py-2 sm:grid-cols-3 sm:items-center; }
+  .quote-form { @apply grid max-w-2xl gap-5; }
+  .quote-fields { @apply grid min-w-0 gap-4 sm:grid-cols-2; }
+  .quote-field { @apply grid min-w-0 gap-1 text-sm font-semibold; }
+  .quote-field input, .quote-field select, .quote-field textarea {
+    @apply min-h-11 w-full min-w-0 border border-muted bg-white px-3 py-2 text-base font-normal;
+  }
+  .quote-options { @apply min-w-0 sm:col-span-2; }
+  .quote-options legend { @apply text-sm font-semibold; }
+  .quote-choice { @apply flex min-h-11 items-center gap-2; }
+  .quote-choice input { @apply size-4 accent-accent-deep; }
+  .quote-submit { @apply min-h-12 w-fit cursor-pointer bg-accent-deep px-5 py-3 font-semibold text-white hover:bg-navy disabled:cursor-wait disabled:opacity-75; }
+  .article-section .quote-error { @apply font-semibold text-red-800; }
 }
 
 @media (min-width: 40rem) {

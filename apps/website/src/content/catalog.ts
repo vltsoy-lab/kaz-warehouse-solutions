@@ -1,3 +1,5 @@
+import type { RentTariff, ServiceTariff } from "./quote-types";
+
 export type ContentRecord<T> = {
   value: T;
   source: string | null;
@@ -49,6 +51,8 @@ export const catalog = {
   location: pending<{ address: string; latitude: number; longitude: number; directions: string }>(),
   blocks: pending<readonly ContentRecord<WarehouseBlock>[]>(),
   services: pending<readonly { title: string; description: string }[]>(),
+  rentTariffs: pending<readonly RentTariff[]>(),
+  serviceTariff: pending<ServiceTariff>(),
   privacy: pending<readonly string[]>(),
   cookies: pending<readonly string[]>(),
 };

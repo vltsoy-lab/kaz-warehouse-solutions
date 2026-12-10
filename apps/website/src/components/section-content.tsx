@@ -2,7 +2,9 @@ import Link from "next/link";
 import { catalog, publishedBlocks, publishedValue } from "@/content/catalog";
 import { accessChecklist, rentalQuestions, warehouseChecklist } from "@/content/guides";
 import type { Section } from "@/content/routes";
+import { rentalSettings, serviceSettings } from "@/quotes/settings";
 import { FactList, Gallery, RelatedLinks, SourceNote } from "./content";
+import { RentForm, ServiceForm } from "./quote-forms";
 import { RentalCatalog } from "./rental-catalog";
 
 function Warehouse() {
@@ -47,7 +49,7 @@ function Rent() {
           </div>
         )}
       </section>
-      <RelatedLinks links={[["/calculator", "Калькулятор аренды"], ["/faq", "Как оценить площадь"]]} />
+      <RelatedLinks links={[["/calculator", "Калькулятор аренды"], ["/service-request", "Запрос расчёта услуг"], ["/faq", "Как оценить площадь"]]} />
     </>
   );
 }
@@ -141,19 +143,36 @@ function Faq() {
   );
 }
 
-function Calculator() {
+async function Calculator() {
+  const { blocks, tariffs, demoSlug } = await rentalSettings();
+
   return (
     <>
       <section className="article-section">
         <h2>Данные для расчёта</h2>
-        <FactList items={[
-          ["Площадь", "Площадь арендуемого помещения в квадратных метрах."],
-          ["Срок и дата заезда", "Планируемая дата начала аренды и продолжительность договора."],
-          ["Расходы", "Ставка, НДС, эксплуатационные расходы и дополнительные опции по условиям договора."],
-        ]} />
-        <div className="notice"><p>Калькулятор станет доступен после утверждения тарифов.</p></div>
+        {demoSlug && <div className="notice"><p>Тестовый блок использует демонстрационный тариф (dev).</p></div>}
+        {!blocks.some(({ slug }) => tariffs.some(({ blockSlug }) => blockSlug === slug)) && (
+          <div className="notice"><p><strong>Цена по запросу.</strong> Утверждённые ставки пока не опубликованы.</p></div>
+        )}
+        <RentForm blocks={blocks.map(({ slug, title, areaM2, availableFrom }) => ({ slug, title, areaM2, availableFrom }))} />
       </section>
-      <RelatedLinks links={[["/rent", "Каталог аренды"], ["/faq", "Как сравнить ставки"]]} />
+      <RelatedLinks links={[["/rent", "Каталог аренды"], ["/contacts", "Контакты"], ["/faq", "Как сравнить ставки"]]} />
+    </>
+  );
+}
+
+async function ServiceRequest() {
+  const { tariff, demo } = await serviceSettings();
+
+  return (
+    <>
+      <section className="article-section">
+        <h2>Параметры запроса</h2>
+        {demo && <div className="notice"><p>Для генерального груза используется демонстрационный тариф (dev).</p></div>}
+        {!tariff && <div className="notice"><p><strong>Цена по запросу.</strong> Форма подготовит текст с вашими параметрами.</p></div>}
+        <ServiceForm />
+      </section>
+      <RelatedLinks links={[["/contacts", "Контакты"], ["/calculator", "Калькулятор аренды"]]} />
     </>
   );
 }
@@ -165,6 +184,7 @@ function Services() {
       <h2>Перечень услуг</h2>
       <FactList items={services.map(({ title, description }) => [title, description])} />
       <SourceNote record={catalog.services} />
+      <RelatedLinks links={[["/service-request", "Запрос расчёта услуг"]]} />
     </section>
   );
 }
@@ -190,6 +210,7 @@ export const sectionContent = {
   warehouse: Warehouse,
   rent: Rent,
   calculator: Calculator,
+  "service-request": ServiceRequest,
   location: Location,
   about: About,
   contacts: Contacts,

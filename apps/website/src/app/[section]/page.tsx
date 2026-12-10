@@ -4,14 +4,13 @@ import { Breadcrumb } from "@/components/content";
 import { sectionContent } from "@/components/section-content";
 import { catalog, publishedValue } from "@/content/catalog";
 import { noIndex, publicMetadata } from "@/content/publication";
-import { indexablePaths, isSection, previewSections, sections } from "@/content/routes";
+import { indexablePaths, isSection, sections } from "@/content/routes";
 
 type Props = { params: Promise<{ section: string }> };
 
 export const dynamicParams = false;
 
 function resolveSection(slug: string) {
-  if (slug === "service-request" && process.env.NODE_ENV === "development") return previewSections[slug];
   if (!isSection(slug)) notFound();
   if (slug === "services" && !publishedValue(catalog.services)?.length) notFound();
   return sections[slug];
@@ -19,7 +18,6 @@ function resolveSection(slug: string) {
 
 export function generateStaticParams() {
   const slugs = Object.keys(sections).filter((slug) => slug !== "services" || publishedValue(catalog.services)?.length);
-  if (process.env.NODE_ENV === "development") slugs.push(...Object.keys(previewSections));
   return slugs.map((section) => ({ section }));
 }
 

@@ -24,7 +24,7 @@ test("черновые страницы закрыты от индексации
   expect((await request.get("/rent/unknown")).status()).toBe(404);
   expect((await request.get("/unknown")).status()).toBe(404);
   expect((await request.get("/services")).status()).toBe(404);
-  expect((await request.get("/service-request")).status()).toBe(404);
+  expect((await request.get("/service-request")).status()).toBe(200);
   const robots = await (await request.get("/robots.txt")).text();
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const origin = publicationOrigin();
