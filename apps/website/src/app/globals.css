@@ -109,6 +109,7 @@
   .demo-timeline { @apply grid gap-4; }
   .demo-timeline li { @apply grid gap-2 border-t border-line py-3; }
   .demo-timeline h3 { @apply text-base font-semibold; }
+  .demo-timeline blockquote { @apply border-l-2 border-accent-deep bg-surface px-3 py-2; }
   .hero-summary { @apply mt-5 max-w-prose text-base leading-relaxed text-white/90 sm:text-lg; }
   .eyebrow { @apply mb-5 text-sm font-semibold tracking-wide text-accent; }
   .hero h1, .detail h1 { font-size: clamp(2.45rem, 8vw, 6rem); line-height: .99; overflow-wrap: anywhere; }
