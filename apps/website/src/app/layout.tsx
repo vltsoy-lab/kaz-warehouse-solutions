@@ -6,6 +6,7 @@ import { AnalyticsConsent } from "@/components/analytics-consent";
 import { catalog, publishedValue } from "@/content/catalog";
 import { noIndex } from "@/content/publication";
 import { siteLocale } from "@/content/routes";
+import { leadMode } from "@/leads/config";
 import "./globals.css";
 
 const brand = publishedValue(catalog.brand);
@@ -31,6 +32,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang={siteLocale.language}>
       <body>
         <a className="skip-link" href="#main">К основному содержанию</a>
+        {leadMode() === "preview" && (
+          <div className="demo-strip">
+            <div className="shell"><Link className="text-link" href="/demo">ДЕМО · сценарий показа</Link></div>
+          </div>
+        )}
         <header className="site-header">
           <div className="shell header-inner">
             <Link className="wordmark" href="/">

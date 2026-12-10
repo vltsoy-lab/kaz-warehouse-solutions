@@ -6,8 +6,11 @@ export const noIndex = { index: false, follow: false };
 
 export function publicationOrigin(env = process.env): URL | null {
   if (env.NODE_ENV === "development" || (env.VERCEL_ENV && env.VERCEL_ENV !== "production")) return null;
-  if (env.WEBSITE_INDEXING !== "true" || !env.WEBSITE_PUBLIC_URL) return null;
+  return env.WEBSITE_INDEXING === "true" ? siteOrigin(env) : null;
+}
 
+export function siteOrigin(env = process.env): URL | null {
+  if (!env.WEBSITE_PUBLIC_URL) return null;
   try {
     const url = new URL(env.WEBSITE_PUBLIC_URL);
     const hostname = url.hostname;

@@ -5,6 +5,11 @@ export const consentVersion = "2026-12-10.stage4.mock.1";
 export const consentText = "Я согласен(на) на сохранение тестовой заявки и её параметров для проверки работы формы.";
 export const consentNotice = "Тестовый режим. Используйте вымышленные имя и компанию и адрес с доменом example.com. Заявку увидят только участники тестирования. В реальную CRM она не отправляется.";
 
+export type IntakeForm = {
+  mode: "development" | "preview" | "production";
+  consent: { version: string; text: string };
+};
+
 const text = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[^\p{Cc}\p{Cf}]+$/u);
 const integer = (min: number, max: number) => z.number().int().min(min).max(max);
 
@@ -13,7 +18,7 @@ const common = {
   company: text(2, 160),
   email: z.email().max(254).optional(),
   phone: z.string().regex(/^\+[1-9]\d{7,14}$/).optional(),
-  consent: z.strictObject({ accepted: z.literal(true), version: z.literal(consentVersion) }),
+  consent: z.strictObject({ accepted: z.literal(true), version: z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/) }),
   website: z.literal("").optional(),
 };
 
@@ -47,6 +52,6 @@ export type LeadReceipt = {
   requestId: string;
   receivedAt: string;
   status: "saved";
-  crm: "mocked";
+  crm: "mocked" | "mock_queued" | "queued" | "delivered" | "delivery_failed";
   duplicate: boolean;
 };

@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { analyticsConfig } from "./src/analytics/config";
@@ -31,6 +32,8 @@ export default function nextConfig(phase: string): NextConfig {
 
   return {
     poweredByHeader: false,
+    turbopack: { root: resolve(__dirname, "../..") },
+    outputFileTracingRoot: resolve(__dirname, "../.."),
     async headers() {
       return [{
         source: "/:path*",

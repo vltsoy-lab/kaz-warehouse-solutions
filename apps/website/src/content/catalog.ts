@@ -54,6 +54,7 @@ export const catalog = {
   rentTariffs: pending<readonly RentTariff[]>(),
   serviceTariff: pending<ServiceTariff>(),
   privacy: pending<readonly string[]>(),
+  leadConsent: pending<{ version: string; text: string }>(),
   cookies: pending<readonly string[]>(),
 };
 

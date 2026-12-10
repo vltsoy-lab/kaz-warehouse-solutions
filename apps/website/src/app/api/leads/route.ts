@@ -1,9 +1,10 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { leadMode } from "@/leads/config";
-import { leadSchema } from "@/leads/contract";
+import { leadMode, productionConsent } from "@/leads/config";
+import { siteOrigin } from "@/content/publication";
+import { consentVersion, leadSchema } from "@/leads/contract";
 import type { Lead } from "@/leads/contract";
-import { deliverMockLead, mockEspoLead } from "@/leads/espo-mock";
 import { existingLead, leadReceipt, saveLead, takeRateLimit } from "@/leads/store";
+import { drainDelivery } from "@/leads/worker";
 import { quoteRent, quoteServices } from "@/quotes/actions";
 
 export const runtime = "nodejs";
@@ -69,7 +70,8 @@ export async function POST(request: Request) {
   if (mode === "disabled") return error("INTAKE_UNAVAILABLE", 503);
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
-  const protocol = mode === "preview" ? "https:" : new URL(request.url).protocol;
+  const protocol = mode === "development" ? new URL(request.url).protocol : "https:";
+  if (mode === "production" && siteOrigin()?.host !== host) return error("ORIGIN_REJECTED", 403);
   if (origin && (!host || origin !== `${protocol}//${host}`)) return error("ORIGIN_REJECTED", 403);
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return error("UNSUPPORTED_MEDIA_TYPE", 415);
@@ -101,7 +103,10 @@ export async function POST(request: Request) {
       ? json(leadReceipt(existing, true), 200)
       : error("IDEMPOTENCY_CONFLICT", 409);
 
-    const client = mode === "preview" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : "local";
+    const version = mode === "production" ? productionConsent()?.version : consentVersion;
+    if (lead.consent.version !== version) return error("CONSENT_VERSION_MISMATCH", 422);
+
+    const client = mode === "development" ? "local" : request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
     if (!(await takeRateLimit(digest(`caller:${client || "unknown"}`)))) {
       return error("RATE_LIMITED", 429, { "Retry-After": "600" });
     }
@@ -110,9 +115,18 @@ export async function POST(request: Request) {
     if (calculation.invalid) return error("INVALID_PARAMETERS", 422);
 
     const requestId = randomUUID();
-    const mock = deliverMockLead(mockEspoLead(requestId, lead, calculation.estimate));
-    const saved = await saveLead(key, requestId, hash, { ...lead, estimate: calculation.estimate }, mock.externalId);
+    const driver = mode === "production" ? "espo" : "mock";
+    const saved = await saveLead(key, requestId, hash, { ...lead, estimate: calculation.estimate }, driver);
     if (saved.row.payload_hash !== hash) return error("IDEMPOTENCY_CONFLICT", 409);
+    if (driver === "mock" && !saved.duplicate) {
+      try {
+        const result = await drainDelivery("mock", requestId);
+        if (result.delivered) saved.row.state = "delivered";
+      } catch {
+        // The committed queue still owns this request.
+        console.error("lead_mock_delivery_deferred");
+      }
+    }
     return json(leadReceipt(saved.row, saved.duplicate), saved.duplicate ? 200 : 201);
   } catch {
     console.error("lead_intake_unavailable");

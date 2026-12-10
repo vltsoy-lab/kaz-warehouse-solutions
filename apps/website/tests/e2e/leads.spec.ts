@@ -61,7 +61,9 @@ test("API валидирует согласие и дедуплицирует п
   const receipts = await Promise.all(entries.map((result) => result.json()));
   expect(receipts[0].requestId).toBe(receipts[1].requestId);
   expect(receipts[0].receivedAt).toBe(receipts[1].receivedAt);
-  expect(receipts[0].crm).toBe("mocked");
+  const completed = await request.post("/api/leads", { headers, data: lead });
+  expect(completed.status()).toBe(200);
+  expect((await completed.json()).crm).toBe("mocked");
   for (const entry of entries) expect(entry.headers()["cache-control"]).toBe("no-store");
   for (const receipt of receipts) {
     expect(Object.keys(receipt).sort()).toEqual(["crm", "duplicate", "receivedAt", "requestId", "status"]);

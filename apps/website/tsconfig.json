@@ -21,6 +21,9 @@
       }
     ],
     "paths": {
+      "@integration/*": [
+        "../../services/integration-api/src/*"
+      ],
       "@/*": [
         "./src/*"
       ]

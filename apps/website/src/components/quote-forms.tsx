@@ -5,13 +5,13 @@ import type { FormEvent, ReactNode } from "react";
 import { cargoCategories, serviceOperations } from "@/content/quote-types";
 import { quoteRent, quoteServices } from "@/quotes/actions";
 import type { QuoteState } from "@/quotes/actions";
-import type { leadMode } from "@/leads/config";
+import type { IntakeForm } from "@/leads/contract";
 import { LeadForm } from "./lead-form";
 import { trackAnalytics } from "@/analytics/browser";
 import type { QuoteFlow } from "@/analytics/model";
 
 type BlockOption = { slug: string; title: string; areaM2: number; availableFrom: string };
-type Intake = ReturnType<typeof leadMode>;
+type Intake = IntakeForm | null;
 
 function QuoteForm({ action, children, submit, intake, flow }: {
   action: (previous: QuoteState, form: FormData) => Promise<QuoteState>;
@@ -70,7 +70,7 @@ function QuoteForm({ action, children, submit, intake, flow }: {
         {showResult && state.status === "request" && (
           <div className="notice">
             <p><strong>Цена по запросу</strong></p>
-            <p>Параметры собраны. Запрос не отправлен. {intake === "disabled" ? "Скопируйте текст для обращения через официальный канал связи." : "Для отправки тестовой заявки заполните контакты ниже."}</p>
+            <p>Параметры собраны. Запрос не отправлен. {!intake ? "Скопируйте текст для обращения через официальный канал связи." : "Чтобы отправить заявку, заполните контакты ниже."}</p>
             <label className="quote-field">Текст запроса
               <textarea readOnly value={state.brief} rows={7} />
             </label>
@@ -78,8 +78,8 @@ function QuoteForm({ action, children, submit, intake, flow }: {
         )}
       </div>
     </form>
-    {showResult && intake !== "disabled" && (state.status === "request" || state.status === "quote") && (
-      <LeadForm key={JSON.stringify(state.request)} request={state.request} mode={intake} />
+    {showResult && intake && (state.status === "request" || state.status === "quote") && (
+      <LeadForm key={JSON.stringify(state.request)} request={state.request} intake={intake} />
     )}
     </>
   );

@@ -16,7 +16,11 @@ export default defineConfig({
   ],
   webServer: {
     command: `node node_modules/next/dist/bin/next ${mode} --hostname 127.0.0.1 --port 3130`,
-    env: mode === "dev" ? { LEADS_DEV_DB_PATH: join(tmpdir(), `kaz-leads-e2e-${randomUUID()}`), LEADS_DATABASE_URL: "" } : {},
+    env: mode === "dev" ? {
+      LEADS_DEV_DB_PATH: join(tmpdir(), `kaz-leads-e2e-${randomUUID()}`),
+      LEADS_DATABASE_URL: "",
+      CRON_SECRET: "local-e2e-only-0123456789abcdefgh",
+    } : {},
     url: baseURL,
     timeout: 30_000,
   },

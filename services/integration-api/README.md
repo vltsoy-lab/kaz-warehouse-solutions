@@ -1,5 +1,35 @@
-# Integration API
+# EspoCRM и очередь доставки
 
-Reserved for server-side EspoCRM adapter, durable lead delivery, retries, idempotency and monitoring. Not deployed.
+Серверный адаптер находится в `services/integration-api/src/espocrm.ts`. Его вызывает Node.js-функция Vercel из `apps/website`, поэтому отдельный деплой этого модуля не требуется. Для проекта с Root Directory `apps/website` включите Include source files outside of the Root Directory.
 
-The website currently persists synthetic test submissions and records a mock EspoCRM receipt. The HTTP intake and adapter boundary are documented in [LEADS_API.md](../../apps/website/LEADS_API.md).
+## Контракт EspoCRM
+
+- `ESPOCRM_BASE_URL` — HTTPS-адрес инстанса до `/api/v1`, включая подпапку установки, если она есть.
+- `ESPOCRM_API_KEY` — ключ отдельного API User с правами чтения и создания Lead. Пользователь должен читать собственные лиды, включая уникальное пользовательское поле. Проверьте назначение ответственного и доступность записей для менеджера.
+- `ESPOCRM_EXTERNAL_ID_FIELD` — системное имя уникального пользовательского поля Lead, например `cExternalRequestId`. CRM-администратор подтверждает уникальность на уровне БД, длину не менее 36 символов и права API-пользователя на чтение и запись поля. Перед включением проверьте на sandbox, что второй POST с тем же значением поля отвергается даже при `X-Skip-Duplicate-Check: true`. Если уникальное ограничение нельзя обеспечить, Production оставьте выключенным.
+- Адаптер запрашивает `GET /api/v1/Lead?searchParams=...` с точным фильтром по внешнему UUID. При отсутствии записи выполняет `POST /api/v1/Lead`. Используются `lastName`, `accountName`, `emailAddress`, `phoneNumber`, пользовательский UUID и `description` с параметрами, расчётом, источником, UTC-временем и версией согласия. Дополнительные обязательные поля зависят от схемы установленной CRM и проверяются на sandbox.
+- `X-Skip-Duplicate-Check: true` пропускает эвристику EspoCRM по совпадению контакта или имени, чтобы один клиент мог сохранить несколько отдельных запросов. Защиту от повторной доставки обеспечивает уникальное поле заявки. После таймаута, потери ответа или конфликта следующая попытка сначала ищет запись по тому же UUID.
+- Редиректы не выполняются. Запросы ограничены 5 секундами каждый, ответы — 64 КиБ. В журнал не выводятся токены, контакты и тела ответов CRM. [API EspoCRM](https://docs.espocrm.com/development/api/) · [Поиск](https://docs.espocrm.com/development/api-search-params/) · [CRUD](https://docs.espocrm.com/development/api/crud/)
+
+## Работа очереди
+
+`POST /api/leads` сохраняет заявку и outbox-запись одной операцией в PostgreSQL. После коммита Production отвечает `201` с `crm: "queued"`. Отдельный worker резервирует до трёх заданий за запуск через `FOR UPDATE SKIP LOCKED` и двухминутную аренду. Уникальный токен аренды исключает запись результата от устаревшего worker. При отмене выполнения или сбое процесса задание снова доступно после истечения аренды.
+
+| Результат | Действие |
+| --- | --- |
+| Успех или существующий Lead с тем же UUID | Сохраняется идентификатор EspoCRM и время доставки |
+| Таймаут, транспорт, 408, 409, 425, 429, 5xx либо неподтверждённый ответ после POST | Повторы через 1, 2, 4, 8, 16, 32 и 64 минуты. `Retry-After` может увеличить задержку до суток |
+| Остальные HTTP-ошибки, дубли UUID в CRM, исчерпание 8 попыток | Задание остаётся в `dead`. Исправьте причину и верните его в очередь с тем же UUID |
+
+Vercel Cron отправляет `GET /api/internal/lead-delivery` каждую минуту на Production, когда в настройках сборки задано `ESPOCRM_CRON_ENABLED=true`. Маршрут требует `Authorization: Bearer <CRON_SECRET>`. Возвращает только количество доставленных, отложенных, просроченных и окончательно неуспешных заданий. При просрочке свыше пяти минут или заданиях `dead` возвращает 503 и пишет диагностическое событие `lead_delivery_backlog`. Настройте оповещение по этому событию и сбоям Cron, назначьте ответственного за реакцию. [Vercel Cron](https://vercel.com/docs/cron-jobs)
+
+При разборе просрочки сначала проверьте конфигурацию Cron, производственный регион, доступность CRM и ошибку `last_error`. Для ручного повтора после исправления причины оператор может выполнить параметризованный SQL в Production. Подставляется UUID существующей записи, новая заявка не создаётся. Следующая доставка сверится с CRM.
+
+```sql
+UPDATE intake_delivery
+SET state = 'pending', attempts = 0, next_attempt_at = now(),
+    lease_token = NULL, lease_until = NULL, last_error = NULL
+WHERE request_id = $1 AND mode = 'espo' AND state = 'dead';
+```
+
+В dev и Preview задания используют драйвер `mock`, даже если заданы параметры EspoCRM. Демонстрационный worker записывает квитанцию `mock:<requestId>` в изолированную тестовую БД. Он обычно завершается во время отправки, а очередь сохраняет незавершённое задание для ручного повтора. Preview Cron автоматически не вызывается.
